@@ -19,7 +19,7 @@ use std::fmt;
 use serde::de::{self, DeserializeSeed, MapAccess, SeqAccess, Visitor};
 use serde_json::{Map, Number, Value};
 
-use crate::full::RustJsonError;
+use crate::full::RJsonError;
 
 /// 安全な厳密モードの上限。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -166,18 +166,18 @@ impl<'de> Visitor<'de> for StrictVisitor {
 }
 
 /// 信頼できない入力を、上限つきの厳密モードで`serde_json::Value`にパースする。
-pub fn parse_secure(input: &str, limits: &Limits) -> Result<Value, RustJsonError> {
+pub fn parse_secure(input: &str, limits: &Limits) -> Result<Value, RJsonError> {
     if input.len() > limits.max_bytes {
-        return Err(RustJsonError::TooLarge { size: input.len(), max: limits.max_bytes });
+        return Err(RJsonError::TooLarge { size: input.len(), max: limits.max_bytes });
     }
     if let Some(depth) = depth_exceeds(input.as_bytes(), limits.max_depth) {
-        return Err(RustJsonError::TooDeep { depth, max: limits.max_depth });
+        return Err(RJsonError::TooDeep { depth, max: limits.max_depth });
     }
     let mut de = serde_json::Deserializer::from_str(input);
     let value = StrictValue { reject_dups: limits.reject_duplicate_keys }
         .deserialize(&mut de)
         .map_err(|e| duplicate_or_strict(e.to_string()))?;
-    de.end().map_err(|e| RustJsonError::StrictModeRejected(e.to_string()))?;
+    de.end().map_err(|e| RJsonError::StrictModeRejected(e.to_string()))?;
     Ok(value)
 }
 
@@ -188,12 +188,12 @@ pub fn parse_secure(input: &str, limits: &Limits) -> Result<Value, RustJsonError
 /// 速さは`examples/bench.rs`の実測を参照。サイズ・深さの検査と重複キーの拒否は、
 /// [`parse_secure`]と同じ処理を通す(SIMDで読む前に、先に1回走査して上限を確認する)。
 #[cfg(feature = "fast")]
-pub fn parse_secure_fast(input: &str, limits: &Limits) -> Result<Value, RustJsonError> {
+pub fn parse_secure_fast(input: &str, limits: &Limits) -> Result<Value, RJsonError> {
     if input.len() > limits.max_bytes {
-        return Err(RustJsonError::TooLarge { size: input.len(), max: limits.max_bytes });
+        return Err(RJsonError::TooLarge { size: input.len(), max: limits.max_bytes });
     }
     if let Some(depth) = depth_exceeds(input.as_bytes(), limits.max_depth) {
-        return Err(RustJsonError::TooDeep { depth, max: limits.max_depth });
+        return Err(RJsonError::TooDeep { depth, max: limits.max_depth });
     }
     let mut de = sonic_rs::Deserializer::from_str(input);
     let value = StrictValue { reject_dups: limits.reject_duplicate_keys }
@@ -203,8 +203,8 @@ pub fn parse_secure_fast(input: &str, limits: &Limits) -> Result<Value, RustJson
     // 余計なデータが無い)ことで確かめる。読めてしまった/別の理由で失敗した場合は拒否する。
     match de.deserialize::<serde::de::IgnoredAny>() {
         Err(e) if e.to_string().to_lowercase().contains("eof") || e.to_string().to_lowercase().contains("end of") => Ok(value),
-        Err(e) => Err(RustJsonError::StrictModeRejected(format!("trailing data: {e}"))),
-        Ok(_) => Err(RustJsonError::StrictModeRejected("trailing data after the top-level value".into())),
+        Err(e) => Err(RJsonError::StrictModeRejected(format!("trailing data: {e}"))),
+        Ok(_) => Err(RJsonError::StrictModeRejected("trailing data after the top-level value".into())),
     }
 }
 
@@ -216,18 +216,18 @@ pub fn parse_secure_fast(input: &str, limits: &Limits) -> Result<Value, RustJson
 /// (`JsonValueTrait`・`JsonContainerTrait`)で`get`/`as_str`/`as_array`等を使う。
 /// 依存先の`sonic-rs`は内部で`unsafe`を使う(この関数を使う側のコードに`unsafe`は無い)。
 #[cfg(feature = "fast")]
-pub fn parse_secure_sonic(input: &str, limits: &Limits) -> Result<sonic_rs::Value, RustJsonError> {
+pub fn parse_secure_sonic(input: &str, limits: &Limits) -> Result<sonic_rs::Value, RJsonError> {
     if input.len() > limits.max_bytes {
-        return Err(RustJsonError::TooLarge { size: input.len(), max: limits.max_bytes });
+        return Err(RJsonError::TooLarge { size: input.len(), max: limits.max_bytes });
     }
     if let Some(depth) = depth_exceeds(input.as_bytes(), limits.max_depth) {
-        return Err(RustJsonError::TooDeep { depth, max: limits.max_depth });
+        return Err(RJsonError::TooDeep { depth, max: limits.max_depth });
     }
     let value: sonic_rs::Value =
-        sonic_rs::from_str(input).map_err(|e| RustJsonError::StrictModeRejected(e.to_string()))?;
+        sonic_rs::from_str(input).map_err(|e| RJsonError::StrictModeRejected(e.to_string()))?;
     if limits.reject_duplicate_keys {
         if let Some(key) = find_duplicate_key(&value) {
-            return Err(RustJsonError::DuplicateKey(key));
+            return Err(RJsonError::DuplicateKey(key));
         }
     }
     Ok(value)
@@ -279,23 +279,23 @@ fn find_duplicate_key(v: &sonic_rs::Value) -> Option<String> {
 
 /// 型付きで読む版(`#[derive(Deserialize)]`の構造体向け)。サイズと深さの上限だけを検査する
 /// (構造体のフィールド重複は`serde`のderiveが標準でエラーにする)。
-pub fn from_str_secure<T: serde::de::DeserializeOwned>(input: &str, limits: &Limits) -> Result<T, RustJsonError> {
+pub fn from_str_secure<T: serde::de::DeserializeOwned>(input: &str, limits: &Limits) -> Result<T, RJsonError> {
     if input.len() > limits.max_bytes {
-        return Err(RustJsonError::TooLarge { size: input.len(), max: limits.max_bytes });
+        return Err(RJsonError::TooLarge { size: input.len(), max: limits.max_bytes });
     }
     if let Some(depth) = depth_exceeds(input.as_bytes(), limits.max_depth) {
-        return Err(RustJsonError::TooDeep { depth, max: limits.max_depth });
+        return Err(RJsonError::TooDeep { depth, max: limits.max_depth });
     }
-    serde_json::from_str(input).map_err(|e| RustJsonError::StrictModeRejected(e.to_string()))
+    serde_json::from_str(input).map_err(|e| RJsonError::StrictModeRejected(e.to_string()))
 }
 
-fn duplicate_or_strict(msg: String) -> RustJsonError {
+fn duplicate_or_strict(msg: String) -> RJsonError {
     if let Some(rest) = msg.strip_prefix("duplicate key `") {
         if let Some(end) = rest.find('`') {
-            return RustJsonError::DuplicateKey(rest[..end].to_string());
+            return RJsonError::DuplicateKey(rest[..end].to_string());
         }
     }
-    RustJsonError::StrictModeRejected(msg)
+    RJsonError::StrictModeRejected(msg)
 }
 
 #[cfg(test)]
@@ -317,14 +317,14 @@ mod tests {
     #[test]
     fn rejects_oversized_input_before_parsing() {
         let err = parse_secure(r#"{"a":"0123456789"}"#, &lim(8, 64)).unwrap_err();
-        assert!(matches!(err, RustJsonError::TooLarge { max: 8, .. }), "{err:?}");
+        assert!(matches!(err, RJsonError::TooLarge { max: 8, .. }), "{err:?}");
     }
 
     #[test]
     fn rejects_excessive_nesting_without_stack_risk() {
         let deep = "[".repeat(10_000) + &"]".repeat(10_000);
         let err = parse_secure(&deep, &lim(1 << 20, 64)).unwrap_err();
-        assert!(matches!(err, RustJsonError::TooDeep { max: 64, .. }), "{err:?}");
+        assert!(matches!(err, RJsonError::TooDeep { max: 64, .. }), "{err:?}");
         // 上限ちょうどは通る
         let ok = "[".repeat(64) + &"]".repeat(64);
         assert!(parse_secure(&ok, &lim(1 << 20, 64)).is_ok());
@@ -343,12 +343,12 @@ mod tests {
     fn rejects_duplicate_keys_but_can_be_turned_off() {
         let dup = r#"{"role":"user","role":"admin"}"#;
         let err = parse_secure(dup, &Limits::default()).unwrap_err();
-        assert_eq!(err, RustJsonError::DuplicateKey("role".into()));
+        assert_eq!(err, RJsonError::DuplicateKey("role".into()));
         let lax = Limits { reject_duplicate_keys: false, ..Limits::default() };
         assert_eq!(parse_secure(dup, &lax).unwrap()["role"], "admin");
         // 入れ子の中の重複も検出する
         let nested = r#"{"a":{"x":1,"x":2}}"#;
-        assert!(matches!(parse_secure(nested, &Limits::default()), Err(RustJsonError::DuplicateKey(_))));
+        assert!(matches!(parse_secure(nested, &Limits::default()), Err(RJsonError::DuplicateKey(_))));
         // 別々のオブジェクトで同じキーが出るのは重複ではない
         assert!(parse_secure(r#"[{"x":1},{"x":2}]"#, &Limits::default()).is_ok());
     }
@@ -367,7 +367,7 @@ mod tests {
             n: u32,
         }
         assert_eq!(from_str_secure::<P>(r#"{"n":3}"#, &Limits::default()).unwrap(), P { n: 3 });
-        assert!(matches!(from_str_secure::<P>(r#"{"n":3}"#, &lim(3, 8)), Err(RustJsonError::TooLarge { .. })));
+        assert!(matches!(from_str_secure::<P>(r#"{"n":3}"#, &lim(3, 8)), Err(RJsonError::TooLarge { .. })));
     }
 
     #[cfg(feature = "fast")]
@@ -378,10 +378,10 @@ mod tests {
         assert_eq!(parse_secure_fast(doc, &Limits::default()).unwrap(), std);
         assert_eq!(parse_secure_fast(doc, &Limits::default()).unwrap(), parse_secure(doc, &Limits::default()).unwrap());
         // 防御は同じ
-        assert!(matches!(parse_secure_fast(r#"{"a":"0123456789"}"#, &lim(8, 64)), Err(RustJsonError::TooLarge { .. })));
+        assert!(matches!(parse_secure_fast(r#"{"a":"0123456789"}"#, &lim(8, 64)), Err(RJsonError::TooLarge { .. })));
         let deep = "[".repeat(10_000) + &"]".repeat(10_000);
-        assert!(matches!(parse_secure_fast(&deep, &lim(1 << 20, 64)), Err(RustJsonError::TooDeep { .. })));
-        assert_eq!(parse_secure_fast(r#"{"r":1,"r":2}"#, &Limits::default()).unwrap_err(), RustJsonError::DuplicateKey("r".into()));
+        assert!(matches!(parse_secure_fast(&deep, &lim(1 << 20, 64)), Err(RJsonError::TooDeep { .. })));
+        assert_eq!(parse_secure_fast(r#"{"r":1,"r":2}"#, &Limits::default()).unwrap_err(), RJsonError::DuplicateKey("r".into()));
         for bad in ["{a:1}", "[1,2,]", "{'a':1}", "// c
 {}", "NaN", "[1] x", ""] {
             assert!(parse_secure_fast(bad, &Limits::default()).is_err(), "should reject {bad:?}");
@@ -399,15 +399,15 @@ mod tests {
         assert_eq!(v.get("u").as_str(), Some("日本語
 \"q\""));
         // 防御は同じ
-        assert!(matches!(parse_secure_sonic(r#"{"a":"0123456789"}"#, &lim(8, 64)), Err(RustJsonError::TooLarge { .. })));
+        assert!(matches!(parse_secure_sonic(r#"{"a":"0123456789"}"#, &lim(8, 64)), Err(RJsonError::TooLarge { .. })));
         let deep = "[".repeat(10_000) + &"]".repeat(10_000);
-        assert!(matches!(parse_secure_sonic(&deep, &lim(1 << 20, 64)), Err(RustJsonError::TooDeep { .. })));
-        assert_eq!(parse_secure_sonic(r#"{"r":1,"r":2}"#, &Limits::default()).unwrap_err(), RustJsonError::DuplicateKey("r".into()));
+        assert!(matches!(parse_secure_sonic(&deep, &lim(1 << 20, 64)), Err(RJsonError::TooDeep { .. })));
+        assert_eq!(parse_secure_sonic(r#"{"r":1,"r":2}"#, &Limits::default()).unwrap_err(), RJsonError::DuplicateKey("r".into()));
         // 入れ子・配列の中・大きなオブジェクトの重複も検出する
-        assert!(matches!(parse_secure_sonic(r#"{"a":{"x":1,"x":2}}"#, &Limits::default()), Err(RustJsonError::DuplicateKey(_))));
-        assert!(matches!(parse_secure_sonic(r#"[{"x":1},{"y":1,"y":2}]"#, &Limits::default()), Err(RustJsonError::DuplicateKey(_))));
+        assert!(matches!(parse_secure_sonic(r#"{"a":{"x":1,"x":2}}"#, &Limits::default()), Err(RJsonError::DuplicateKey(_))));
+        assert!(matches!(parse_secure_sonic(r#"[{"x":1},{"y":1,"y":2}]"#, &Limits::default()), Err(RJsonError::DuplicateKey(_))));
         let big: String = (0..40).map(|i| format!("\"k{i}\":1")).collect::<Vec<_>>().join(",") + ",\"k7\":2";
-        assert!(matches!(parse_secure_sonic(&format!("{{{big}}}"), &Limits::default()), Err(RustJsonError::DuplicateKey(k)) if k == "k7"));
+        assert!(matches!(parse_secure_sonic(&format!("{{{big}}}"), &Limits::default()), Err(RJsonError::DuplicateKey(k)) if k == "k7"));
         assert!(parse_secure_sonic(r#"[{"x":1},{"x":2}]"#, &Limits::default()).is_ok());
         for bad in ["{a:1}", "[1,2,]", "{'a':1}", "// c
 {}", "NaN", "[1] x", ""] {

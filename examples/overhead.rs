@@ -26,12 +26,12 @@ fn best<F: FnMut() -> usize>(label: &str, mut f: F) -> f64 {
 fn main() {
     let doc = make_doc(40_000);
     println!("{} MB", doc.len() / 1_000_000);
-    let lim = rust_json::Limits::default();
+    let lim = rjson::Limits::default();
     best("depth_exceeds (byte loop)", || depth_exceeds(doc.as_bytes(), 64).is_some() as usize);
     best("sonic_rs::from_str", || { let v: sonic_rs::Value = sonic_rs::from_str(&doc).unwrap(); sonic_rs::JsonContainerTrait::as_array(&v).unwrap().len() });
-    best("parse_secure_sonic (total)", || sonic_rs::JsonContainerTrait::as_array(&rust_json::parse_secure_sonic(&doc, &lim).unwrap()).unwrap().len());
+    best("parse_secure_sonic (total)", || sonic_rs::JsonContainerTrait::as_array(&rjson::parse_secure_sonic(&doc, &lim).unwrap()).unwrap().len());
     let small = r#"{"table":"t","key":"k","value":{"a":1,"b":[1,2,3]}}"#;
     let n = 200_000;
-    let t = Instant::now(); for _ in 0..n { std::hint::black_box(rust_json::parse_secure_sonic(small, &lim).unwrap()); } println!("small body parse_secure_sonic: {:.0} ns/call", t.elapsed().as_nanos() as f64 / n as f64);
+    let t = Instant::now(); for _ in 0..n { std::hint::black_box(rjson::parse_secure_sonic(small, &lim).unwrap()); } println!("small body parse_secure_sonic: {:.0} ns/call", t.elapsed().as_nanos() as f64 / n as f64);
     let t = Instant::now(); for _ in 0..n { std::hint::black_box(serde_json::from_str::<serde_json::Value>(small).unwrap()); } println!("small body serde_json:          {:.0} ns/call", t.elapsed().as_nanos() as f64 / n as f64);
 }

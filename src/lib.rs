@@ -1,4 +1,4 @@
-//! **Rust-JSON** — a lenient, human-authorable JSON superset with an
+//! **RJSON** — a lenient, human-authorable JSON superset with an
 //! optional strict-mode escape hatch (concept: user; grammar
 //! design and this implementation: Claude, 2026-07-14 as "RJSON"/"RustJSON",
 //! renamed and split into its own repository 2026-07-17).
@@ -45,7 +45,7 @@
 //!
 //! ## The "hybrid" design decision (2026-07-17, `full` half)
 //!
-//! This crate was renamed from RJSON/RustJSON to **Rust-JSON** and split
+//! This crate was renamed from RJSON/RustJSON to **RJSON** and split
 //! into its own repository with an explicit mandate to survey the existing
 //! Rust JSON ecosystem (`serde_json`, `simd-json`, `sonic-rs`, `json5`,
 //! `json_five`, `json-commons`, ...) and combine the good parts rather than
@@ -86,7 +86,7 @@
 //!
 //! The extension set (trailing commas, comments, unquoted keys) mirrors
 //! [JSON5](https://json5.org/) and [JSONC](https://code.visualstudio.com/docs/languages/json#_json-with-comments),
-//! two established, widely-implemented conventions — Rust-JSON does not
+//! two established, widely-implemented conventions — RJSON does not
 //! invent new *kinds* of leniency, it combines an established, minimal
 //! subset of them into a single hand-rolled Rust parser with no external
 //! parsing-crate dependency (`serde_json` is used only for the output
@@ -110,6 +110,6 @@ pub use secure::{from_str_secure, parse_secure, Limits};
 #[cfg(feature = "fast")]
 pub use secure::{parse_secure_fast, parse_secure_sonic};
 
-/// 高速な読み書きと、JSON <-> RS-JSON(寛容な上位集合)の相互変換(任意機能`fast`、2026-10-15追加)。
+/// 高速な読み書きと、JSON <-> RJSON(寛容な上位集合)の相互変換(任意機能`fast`、2026-10-15追加)。
 #[cfg(feature = "fast")]
 pub mod fast;
