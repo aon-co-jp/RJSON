@@ -1,4 +1,4 @@
-//! 実測: serde_json / RS-JSON(strict・secure・lenient) / sonic-rs(SIMD) のパース速度。
+//! 実測: serde_json / RJSON(strict・secure・lenient) / sonic-rs(SIMD) のパース速度。
 //! 実行: `cargo run --release --example bench`
 //! 結果は環境依存。数値は`PORTING.md`の実測表に転記する。
 use std::time::Instant;
@@ -45,10 +45,10 @@ fn main() {
     let base = bench("serde_json::from_str<Value>", bytes, || {
         serde_json::from_str::<serde_json::Value>(&doc).unwrap().as_array().unwrap().len()
     });
-    let strict = bench("rust_json::parse_strict", bytes, || rust_json::parse_strict(&doc).unwrap().as_array().unwrap().len());
-    let lim = rust_json::Limits::default();
-    let secure = bench("rust_json::parse_secure (安全)", bytes, || rust_json::parse_secure(&doc, &lim).unwrap().as_array().unwrap().len());
-    let lenient = bench("rust_json::parse (寛容)", bytes, || rust_json::parse(&doc).unwrap().as_array().unwrap().len());
+    let strict = bench("rjson::parse_strict", bytes, || rjson::parse_strict(&doc).unwrap().as_array().unwrap().len());
+    let lim = rjson::Limits::default();
+    let secure = bench("rjson::parse_secure (安全)", bytes, || rjson::parse_secure(&doc, &lim).unwrap().as_array().unwrap().len());
+    let lenient = bench("rjson::parse (寛容)", bytes, || rjson::parse(&doc).unwrap().as_array().unwrap().len());
     let mut rows = vec![("parse_strict", strict), ("parse_secure (安全)", secure), ("parse (寛容)", lenient)];
 
     // SIMD版(`--features fast`)。「sonic-rs自身の値の型」と「serde_json::Valueに直接読む」の両方を測る
@@ -61,12 +61,12 @@ fn main() {
         let sonic_std = bench("sonic_rs::from_str<serde_json::Value>", bytes, || {
             sonic_rs::from_str::<serde_json::Value>(&doc).unwrap().as_array().unwrap().len()
         });
-        let fast = bench("rust_json::parse_secure_fast (SIMD+安全)", bytes, || {
-            rust_json::parse_secure_fast(&doc, &lim).unwrap().as_array().unwrap().len()
+        let fast = bench("rjson::parse_secure_fast (SIMD+安全)", bytes, || {
+            rjson::parse_secure_fast(&doc, &lim).unwrap().as_array().unwrap().len()
         });
-        let secure_sonic = bench("rust_json::parse_secure_sonic (速い型+安全)", bytes, || {
+        let secure_sonic = bench("rjson::parse_secure_sonic (速い型+安全)", bytes, || {
             use sonic_rs::JsonContainerTrait;
-            rust_json::parse_secure_sonic(&doc, &lim).unwrap().as_array().unwrap().len()
+            rjson::parse_secure_sonic(&doc, &lim).unwrap().as_array().unwrap().len()
         });
         rows.push(("parse_secure_sonic (速い型+安全)", secure_sonic));
         rows.push(("sonic-rs 自身の型", sonic_own));
@@ -74,7 +74,7 @@ fn main() {
         rows.push(("parse_secure_fast (SIMD+安全)", fast));
     }
 
-    // 書き出し・変換(型付き構造体と、JSON <-> RS-JSON)
+    // 書き出し・変換(型付き構造体と、JSON <-> RJSON)
     #[cfg(feature = "fast")]
     {
         #[derive(serde::Serialize, serde::Deserialize)]
@@ -84,17 +84,17 @@ fn main() {
         println!("\n--- 型付き構造体の読み書き ---");
         let users: Vec<User> = serde_json::from_str(&doc).unwrap();
         let r_serde = bench("serde_json::from_str<Vec<User>>", bytes, || serde_json::from_str::<Vec<User>>(&doc).unwrap().len());
-        let r_fast = bench("rust_json::fast::from_str<Vec<User>>", bytes, || rust_json::fast::from_str::<Vec<User>>(&doc).unwrap().len());
+        let r_fast = bench("rjson::fast::from_str<Vec<User>>", bytes, || rjson::fast::from_str::<Vec<User>>(&doc).unwrap().len());
         let w_serde = bench("serde_json::to_string", bytes, || serde_json::to_string(&users).unwrap().len());
-        let w_fast = bench("rust_json::fast::to_string", bytes, || rust_json::fast::to_string(&users).unwrap().len());
+        let w_fast = bench("rjson::fast::to_string", bytes, || rjson::fast::to_string(&users).unwrap().len());
         println!("  読み {:.1}倍速 / 書き {:.1}倍速", r_serde / r_fast, w_serde / w_fast);
-        println!("\n--- JSON <-> RS-JSON 変換 ---");
-        let rs = rust_json::fast::json_to_rsjson(&doc, false).unwrap();
-        let a = bench("json_to_rsjson", bytes, || rust_json::fast::json_to_rsjson(&doc, false).unwrap().len());
-        let b = bench("rsjson_to_json (厳密JSON入力=高速経路)", bytes, || rust_json::fast::rsjson_to_json(&doc).unwrap().len());
-        let c = bench("rsjson_to_json (RS-JSON入力=寛容経路)", rs.len(), || rust_json::fast::rsjson_to_json(&rs).unwrap().len());
-        let a2 = bench("json_to_rsjson_unchecked (検証なし)", bytes, || rust_json::fast::json_to_rsjson_unchecked(&doc).len());
-        let c2 = bench("rsjson_to_json_unchecked (検証なし)", rs.len(), || rust_json::fast::rsjson_to_json_unchecked(&rs).len());
+        println!("\n--- JSON <-> RJSON 変換 ---");
+        let rs = rjson::fast::json_to_rjson(&doc, false).unwrap();
+        let a = bench("json_to_rjson", bytes, || rjson::fast::json_to_rjson(&doc, false).unwrap().len());
+        let b = bench("rjson_to_json (厳密JSON入力=高速経路)", bytes, || rjson::fast::rjson_to_json(&doc).unwrap().len());
+        let c = bench("rjson_to_json (RJSON入力=寛容経路)", rs.len(), || rjson::fast::rjson_to_json(&rs).unwrap().len());
+        let a2 = bench("json_to_rjson_unchecked (検証なし)", bytes, || rjson::fast::json_to_rjson_unchecked(&doc).len());
+        let c2 = bench("rjson_to_json_unchecked (検証なし)", rs.len(), || rjson::fast::rjson_to_json_unchecked(&rs).len());
         let _ = (a, b, c, a2, c2);
     }
 

@@ -21,7 +21,7 @@
 use std::iter::Peekable;
 use std::str::Chars;
 
-/// [`crate::RustJsonError`]とは別の、`light`専用の最小エラー型
+/// [`crate::RJsonError`]とは別の、`light`専用の最小エラー型
 /// (`serde_json`のエラー型に依存しないための独立型)。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LightError(pub String);
