@@ -1,3 +1,3 @@
-source: aon-co-jp/RS-JSON
-commit: f7cfc622b1b84df770b32fe5c1e0f1cdda3a39f6
-updated: 2026-12-08T08:05:11Z
+source: aon-co-jp/RJSON
+commit: 3ca3ebd82de7753a4b3132fa680f44297a430940
+updated: 2026-12-10T01:46:06Z
