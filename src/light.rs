@@ -459,3 +459,55 @@ mod tests {
         assert_eq!(v.extract_path("items[9].name"), None);
     }
 }
+
+impl LightValue {
+    /// `null`かどうか(`serde_json::Value::is_null`相当)。
+    pub fn is_null(&self) -> bool {
+        matches!(self, LightValue::Null)
+    }
+
+    /// 0以上の整数として表せる数値だけを返す。
+    pub fn as_u64(&self) -> Option<u64> {
+        self.as_i64().and_then(|n| u64::try_from(n).ok())
+    }
+}
+
+static LIGHT_NULL: LightValue = LightValue::Null;
+
+/// `v["key"]`(無ければ`Null`、`serde_json::Value`と同じ振る舞い)。
+impl std::ops::Index<&str> for LightValue {
+    type Output = LightValue;
+    fn index(&self, key: &str) -> &LightValue {
+        self.get(key).unwrap_or(&LIGHT_NULL)
+    }
+}
+
+/// `v[0]`(範囲外や配列でなければ`Null`)。
+impl std::ops::Index<usize> for LightValue {
+    type Output = LightValue;
+    fn index(&self, i: usize) -> &LightValue {
+        self.as_array().and_then(|a| a.get(i)).unwrap_or(&LIGHT_NULL)
+    }
+}
+
+/// `to_string()`でコンパクトなJSONになる。
+impl std::fmt::Display for LightValue {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.to_json())
+    }
+}
+
+#[cfg(test)]
+mod ergonomic_tests {
+    use super::*;
+
+    #[test]
+    fn index_null_u64_display() {
+        let v = parse_light(r#"{"a":[1,{"b":null}],"n":-3}"#).unwrap();
+        assert_eq!(v["a"][0].as_u64(), Some(1));
+        assert!(v["a"][1]["b"].is_null());
+        assert!(v["missing"]["x"][9].is_null());
+        assert_eq!(v["n"].as_u64(), None);
+        assert_eq!(v["a"].to_string(), r#"[1,{"b":null}]"#);
+    }
+}
