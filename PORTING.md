@@ -298,3 +298,15 @@ CLI: `cargo install --path . --features fast` installs `rjson` (`to-json`, `to-r
 ## 2026-12-10 serde_json 除去の第1段階 / Step 1 of removing serde_json
 - 日本語: 依存ゼロの値型 `LightValue` を serde_json の代わりに使えるよう、`v["key"]`・`v[0]`(無ければ null)・`is_null`・`as_u64`・`to_string()` を追加しました(`default-features = false` で serde_json なしでもビルドでき、試験9件成功。既定構成は51件、全機能は59件成功)。方針: 各リポジトリは `default-features = false` と `parse_light_secure` へ順に移ります。残りの課題: 数値は f64 で持つため 2^53 を超える整数は正確でない、構造体への読み込み(serde の derive)の代わりがない。既存の examples は `fast` 機能なしでビルドできない(以前から)。
 - English: To let the dependency-free `LightValue` stand in for serde_json, it gains `v["key"]`, `v[0]` (null when missing), `is_null`, `as_u64` and `to_string()`. It builds without serde_json via `default-features = false` (9 tests pass; 51 with defaults, 59 with all features). Plan: repositories move to `default-features = false` and `parse_light_secure` one by one. Open: numbers are f64, so integers above 2^53 are inexact; there is no replacement for reading into structs (serde derive) yet; the existing examples do not build without the `fast` feature (pre-existing).
+
+## RJSON — proposed migration trial / 移行試験案
+
+Define a minimal SSR display model. Serialize only public fields, escape for the HTML embedding context and parse into browser Signals with size and depth limits.
+
+Test a literal `</script>`, invalid UTF-8 and truncated input. Keep tokens and raw struct padding out of serialized data.
+
+SSR 用の最小表示モデルを定義します。公開可能な項目だけを直列化し、HTML の埋め込み位置に合わせてエスケープして、サイズと深さを制限してブラウザーの Signals に読み込みます。
+
+文字列 `</script>`、不正な UTF-8、途中で切れた入力を試します。トークンと構造体のパディングを直列化しません。
+
+[Reaxt](https://github.com/aon-co-jp/Reaxt/blob/main/HYBRID.md) · [Rnpm](https://github.com/aon-co-jp/Rnpm) · [RStd](https://github.com/aon-co-jp/RStd/blob/main/MEMORY.md)
