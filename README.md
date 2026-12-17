@@ -397,3 +397,15 @@ Define a minimal SSR display model. Serialize only public fields, escape for the
 SSR 用の最小表示モデルを定義します。公開可能な項目だけを直列化し、HTML の埋め込み位置に合わせてエスケープして、サイズと深さを制限してブラウザーの Signals に読み込みます。
 
 [Reaxt](https://github.com/aon-co-jp/Reaxt/blob/main/HYBRID.md) · [Rnpm](https://github.com/aon-co-jp/Rnpm) · [RStd](https://github.com/aon-co-jp/RStd/blob/main/MEMORY.md)
+
+## Open choice / 未決の選択肢
+
+Owned values simplify lifetimes but allocate. Borrowing reduces copies but retains the input buffer.
+
+所有値は寿命管理が簡単な反面、割り当てが増えます。借用はコピーを減らせますが入力バッファを保持します。
+
+**Trial proposal / 試行案**
+
+Compare peak memory and throughput. Borrow within a request and copy only fields retained beyond it.
+
+最大メモリ量と処理量を比較し、リクエスト内は借用、それ以降も保持する項目だけコピーする案を試します。
