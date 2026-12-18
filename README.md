@@ -411,3 +411,7 @@ Owned values simplify lifetimes but allocate. Borrowing reduces copies but retai
 Compare peak memory and throughput. Borrow within a request and copy only fields retained beyond it.
 
 最大メモリ量と処理量を比較し、リクエスト内は借用、それ以降も保持する項目だけコピーする案を試します。
+
+## Versionless API policy
+
+Evolve each public API surface compatibly without adding versioned routes such as /v1. Add optional fields and operations, keep existing fields and behavior, and deprecate before removal. Remove a deprecated contract only after usage data confirms it is unused and a migration path is documented. Keep package release versions separate from wire-contract versions. Preserve existing versioned identifiers as compatibility aliases during staged migrations. Use trusted GraphQL operations through open-cosmo or generated ConnectRPC/gRPC where this repository participates in service communication. Do not introduce REST handlers or clients. See POLICY.md and PORTING.md.
